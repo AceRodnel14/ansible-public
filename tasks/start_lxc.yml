@@ -1,0 +1,24 @@
+- name: Start LXC container
+  ansible.builtin.shell: |
+    if pct status {{ lxc_id }} | grep -q "running"; then
+      echo "LXC {{ lxc_id }} is already running."
+      exit 0
+    else
+      pct start {{ lxc_id }}
+    fi
+  register: lxc_start
+  changed_when: true
+
+- name: Wait for LXC to reach 'running' state
+  ansible.builtin.shell: |
+    for i in {1..30}; do
+      status=$(pct status {{ lxc_id }} | awk '{ print $2 }')
+      if [ "$status" = "running" ]; then
+        exit 0
+      fi
+      sleep 1
+    done
+    exit 1
+  register: start_check
+  changed_when: false
+  failed_when: start_check.rc != 0

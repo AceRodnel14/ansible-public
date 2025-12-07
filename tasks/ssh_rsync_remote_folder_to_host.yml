@@ -1,0 +1,8 @@
+- name: Run rsync to copy files in a remote folder to local
+  ansible.builtin.shell: |
+    rsync -avz -e "ssh -i {{ private_key }} -o StrictHostKeyChecking=no" {{ source }}/ {{ destination }}/
+  register: rsync_output
+
+- name: Show rsync log
+  ansible.builtin.debug:
+    msg: "{{ rsync_output.stdout_lines[-500:] | join('\n') }}"

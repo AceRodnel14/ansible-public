@@ -1,0 +1,25 @@
+- name: Start a specific Docker Compose service
+  ansible.builtin.shell: docker compose start {{ service_name }}
+  args:
+    chdir: "{{ dir | default(ansible_env.HOME) }}"
+
+- name: Wait for 30 seconds
+  ansible.builtin.pause:
+    seconds: 30
+
+- name: Check if container is running
+  ansible.builtin.shell: docker compose ps | grep -w "{{ service_name }}"
+  args:
+    chdir: "{{ dir | default(ansible_env.HOME) }}"
+  register: container_check
+  ignore_errors: true
+
+- name: Fail if container did not start
+  ansible.builtin.fail:
+    msg: "{{ service_name }} failed to start or is not running."
+  when: container_check.rc != 0
+
+- name: Confirm container is running
+  ansible.builtin.debug:
+    msg: "{{ service_name }} is running."
+  when: container_check.rc == 0

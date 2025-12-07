@@ -1,0 +1,27 @@
+- name: Fail if tar_destination is not defined or empty
+  ansible.builtin.assert:
+    that:
+      - tar_destination is defined
+      - tar_destination | length > 0
+    fail_msg: "tar_destination is required and cannot be empty"
+
+- name: Fail if tar_source is not defined or empty
+  ansible.builtin.assert:
+    that:
+      - tar_source is defined
+      - tar_source | length > 0
+    fail_msg: "tar_source is required and cannot be empty"
+
+- name: Create tar archive of folder
+  vars:
+    tar_name: >
+      {{ (tar_specific_name | default('', true)) if (tar_specific_name is defined and tar_specific_name | length > 0) else
+         (tar_prefix | default('') ~ lookup('pipe', 'date +%y%m%d%H%M')) }}
+  ansible.builtin.shell: |
+    echo "{{ tar_name | trim }}"
+    tar -cvf {{ tar_destination }}/{{ tar_name | trim }}.tar -C {{ tar_source }} .
+  register: tar_output
+
+- name: Show tar log
+  ansible.builtin.debug:
+    msg: "{{ tar_output.stdout_lines[-500:] | join('\n') }}"

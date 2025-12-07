@@ -1,0 +1,25 @@
+- name: Stop a specific Docker Compose service
+  ansible.builtin.shell: docker compose stop {{ service_name }}
+  args:
+    chdir: "{{ dir | default(ansible_env.HOME) }}"
+
+- name: Wait for 30 seconds
+  ansible.builtin.pause:
+    seconds: 30
+
+- name: Check if container is still running
+  ansible.builtin.shell: docker compose ps | grep -w "{{ service_name }}"
+  args:
+    chdir: "{{ dir | default(ansible_env.HOME) }}"
+  register: container_check
+  ignore_errors: true
+
+- name: Fail if container is still running
+  ansible.builtin.fail:
+    msg: "{{ service_name }} is still running after shutdown."
+  when: container_check.rc == 0
+
+- name: Confirm container is stopped
+  ansible.builtin.debug:
+    msg: "{{ service_name }} has been successfully stopped."
+  when: container_check.rc != 0

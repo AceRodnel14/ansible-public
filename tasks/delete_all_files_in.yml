@@ -1,0 +1,2 @@
+- name: Recursively delete all contents in a folder
+  ansible.builtin.shell: rm -rf {{ absolute_path }}*

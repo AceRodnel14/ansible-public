@@ -1,0 +1,11 @@
+---
+- hosts: k8s_workers
+  name: Install NFS client on all hosts
+  # become: yes
+  tasks:
+    - name: Install NFS client on Debian/Ubuntu
+      apt:
+        name: nfs-common
+        state: present
+        update_cache: yes
+      when: ansible_facts['os_family'] == "Debian"

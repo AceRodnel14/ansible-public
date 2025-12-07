@@ -1,0 +1,41 @@
+---
+- hosts: all
+  gather_facts: no
+  tasks:
+    - name: Check if 'onedrive' command is available
+      ansible.builtin.command: which onedrive
+      register: cmd_check
+      ignore_errors: yes
+
+    - name: Fail if 'onedrive' is not found
+      ansible.builtin.fail:
+        msg: "'onedrive' command not found on the host. Aborting playbook."
+      when: cmd_check.rc != 0
+
+    - name: Proceed if 'onedrive' is available
+      ansible.builtin.debug:
+        msg: "'onedrive' command is available, continuing the playbook..."
+
+    - name: Check if directory {{ onedrive_dir }} exists
+      ansible.builtin.stat:
+        path: "{{ onedrive_dir }}"
+      register: dir_stat
+
+    - name: Fail if directory {{ onedrive_dir }} does not exist
+      ansible.builtin.fail:
+        msg: "Directory {{ onedrive_dir }} does not exist!"
+      when: not dir_stat.stat.exists or not dir_stat.stat.isdir
+
+    - name: Proceed if directory {{ onedrive_dir }} exists
+      ansible.builtin.debug:
+        msg: "Directory {{ onedrive_dir }} exists, continuing..."
+
+    - name: Start Onedrive Sync since folder exists and onedrive is installed
+      ansible.builtin.shell: |
+        cd {{ onedrive_dir }}
+        onedrive -s -v -v --upload-only
+      register: sync_output
+
+    - name: Show onedrive sync task output
+      ansible.builtin.debug:
+        msg: "{{ sync_output.stdout_lines[-500:] | join('\n') }}"

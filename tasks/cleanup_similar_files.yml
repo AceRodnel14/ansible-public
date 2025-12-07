@@ -1,0 +1,34 @@
+- name: Cleanup and only keep {{ count }} versions of {{ prefix }}...{{ suffix }}
+  ansible.builtin.shell: |
+    tmpfile="$(mktemp)"
+    find "{{ directory }}" -maxdepth 1 -type f -name "{{ prefix }}*{{ suffix }}" -printf "%T@ %p\n" \
+      | sort -nr | cut -d' ' -f2- > "$tmpfile"
+
+    total=$(wc -l < "$tmpfile")
+    kept_file="$(mktemp)"
+    deleted_file="$(mktemp)"
+
+    line_num=0
+    while IFS= read -r file; do
+      line_num=$((line_num + 1))
+      if [ "$line_num" -le "{{ count }}" ]; then
+        echo "$file" >> "$kept_file"
+      else
+        echo "$file" >> "$deleted_file"
+        rm -f "$file"
+      fi
+    done < "$tmpfile"
+
+    echo "Files kept:"
+    cat "$kept_file"
+    echo
+    echo "Files deleted:"
+    cat "$deleted_file"
+
+    rm -f "$tmpfile" "$kept_file" "$deleted_file"
+
+  register: del_output
+
+- name: Show deletion log
+  ansible.builtin.debug:
+    msg: "{{ del_output.stdout_lines[-500:] | join('\n') }}"

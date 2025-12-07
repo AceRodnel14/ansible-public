@@ -1,0 +1,13 @@
+- name: Check if directory {{ dir }} exists
+  ansible.builtin.stat:
+    path: "{{ dir }}"
+  register: dir_stat
+
+- name: Fail if directory {{ dir }} does not exist
+  ansible.builtin.fail:
+    msg: "Directory {{ dir }} does not exist!"
+  when: not dir_stat.stat.exists or not dir_stat.stat.isdir
+
+- name: Proceed if directory {{ dir }} exists
+  ansible.builtin.debug:
+    msg: "Directory {{ dir }} exists, continuing..."

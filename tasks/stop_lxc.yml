@@ -1,0 +1,24 @@
+- name: Attempt graceful shutdown of LXC
+  ansible.builtin.shell: |
+    if pct status {{ lxc_id }} | grep -q "stopped"; then
+      echo "LXC {{ lxc_id }} already stopped."
+      exit 0
+    else
+      pct shutdown {{ lxc_id }}
+    fi
+  register: shutdown_job
+
+- name: Wait for LXC container to stop (graceful)
+  ansible.builtin.shell: |
+    for i in {1..30}; do
+      pct status {{ lxc_id }} | grep -q "stopped" && exit 0
+      sleep 1
+    done
+    exit 1
+  register: shutdown_check
+  failed_when: shutdown_check.rc != 0
+  ignore_errors: yes
+
+- name: Force stop LXC if not shut down
+  ansible.builtin.shell: pct stop {{ lxc_id }}
+  when: shutdown_check.rc != 0
